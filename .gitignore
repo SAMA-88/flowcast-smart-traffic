@@ -26,6 +26,7 @@ node_modules/
 # Secrets and local env (never commit keys)
 .env
 .env.*
+!.env.example
 *.key
 *-key.json
 credentials*.json
