@@ -3,7 +3,7 @@
 Owner: DE1 + DE2 · Due: D1
 
 What one run does (one 15-minute slot):
-  1. Compute the slot: nearest 15-minute boundary in UTC.
+  1. Compute the slot: nearest 15-minute boundary in UTC, or take it from SLOT_TS if set.
   2. Call TomTom Traffic Flow for every segment in config/segments.yml.
   3. Call OpenWeather (Current Weather 2.5, no card needed) for every zone in config/zones.yml.
   4. Validate each event against infra/schemas/*.schema.json.
@@ -17,6 +17,8 @@ Rules (see docs/architecture.png):
   - Service Bus auth: DefaultAzureCredential (managed identity in Azure, `az login` locally),
     namespace from SERVICEBUS_NAMESPACE. No connection strings.
   - SINK=file writes JSON lines to scripts/out/events/ instead (local run, backfill)
+  - SLOT_TS (optional, e.g. 2026-11-30T10:15:00Z) forces the slot for a manual re-run.
+    The APIs still return current values: collected_at shows when they were read.
   - Never log a URL: the API key is in the query string
   - One failed location = log it and continue (it becomes a gap downstream)
 """
@@ -55,6 +57,30 @@ def compute_slot(now: datetime | None = None) -> datetime:
     """Round a timestamp down to its 15-minute boundary (UTC)."""
     now = (now or datetime.now(UTC)).astimezone(UTC)
     return now.replace(minute=now.minute - now.minute % 15, second=0, microsecond=0)
+
+
+def resolve_slot(value: str | None, now: datetime | None = None) -> datetime:
+    """Return the slot from SLOT_TS if given, else the current slot.
+
+    SLOT_TS must be ISO-8601 with a timezone, on a 15-minute boundary, and not in the future.
+    Raises ValueError otherwise.
+    """
+    current = compute_slot(now)
+    if not value or not value.strip():
+        return current
+    try:
+        slot = datetime.fromisoformat(value.strip())
+    except ValueError:
+        raise ValueError(f"SLOT_TS is not an ISO-8601 time: {value!r}") from None
+    if slot.tzinfo is None:
+        raise ValueError("SLOT_TS needs a timezone, e.g. 2026-11-30T10:15:00Z")
+    slot = slot.astimezone(UTC)
+    if slot != compute_slot(slot):
+        raise ValueError("SLOT_TS must be on a 15-minute boundary (:00, :15, :30, :45)")
+    if slot > current:
+        raise ValueError("SLOT_TS is in the future")
+    return slot
+
 
 def format_slot(slot: datetime) -> str:
     """Format a datetime as ISO-8601 UTC with a trailing Z."""
@@ -200,8 +226,14 @@ def main() -> int:
         log.error("TOMTOM_API_KEY and OPENWEATHER_API_KEY must be set")
         return 1
 
-    slot = compute_slot()
-    log.info("Starting run: slot=%s sink=%s", format_slot(slot), sink)
+    slot_override = os.environ.get("SLOT_TS")
+    try:
+        slot = resolve_slot(slot_override)
+    except ValueError as exc:
+        log.error("%s", exc)
+        return 1
+    source = "SLOT_TS" if slot_override and slot_override.strip() else "clock"
+    log.info("Starting run: slot=%s (%s) sink=%s", format_slot(slot), source, sink)
 
     segments = load_locations("segments.yml", "segments")
     zones = load_locations("zones.yml", "zones")
