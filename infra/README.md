@@ -16,7 +16,7 @@ Suggested files:
 | `identity.tf` | One user-assigned managed identity per service, least-privilege role assignments (Service Bus Data Sender / Receiver, Key Vault Secrets User), GitHub OIDC federated credential |
 | `keyvault.tf` | Key Vault (RBAC mode), secret *names* only. Values are added with `az keyvault secret set`, never in Terraform |
 | `monitoring.tf` | Alert rules: job failed, dead-letter count > 0, no new rows for 20 min |
-| `budget.tf` | `azurerm_consumption_budget_resource_group`: alerts at $1 and $5 |
+| `budget.tf` | `azurerm_consumption_budget_subscription`: alerts at $1, $10, $25 and $50 (credit is ~$100) |
 
 Postgres server parameters:
 
