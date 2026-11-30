@@ -162,4 +162,66 @@ def test_sink_value_is_case_insensitive(monkeypatch):
     monkeypatch.setattr(m, "send", lambda queue, events, sink: sent.append(sink))
 
     assert m.main() == 0
-    assert sent == ["file", "file"] 
+    assert sent == ["file", "file"]
+
+
+# SLOT_TS: optional slot override for a manual re-run
+
+NOW = utc(2026, 11, 30, 10, 24, 30)
+
+
+def test_resolve_slot_without_override_uses_clock():
+    assert m.resolve_slot(None, NOW) == utc(2026, 11, 30, 10, 15)
+    assert m.resolve_slot("  ", NOW) == utc(2026, 11, 30, 10, 15)
+
+
+def test_resolve_slot_accepts_z_and_offsets():
+    assert m.resolve_slot("2026-11-30T10:00:00Z", NOW) == utc(2026, 11, 30, 10, 0)
+    # 12:00 Cairo (+02:00) is 10:00 UTC
+    assert m.resolve_slot("2026-11-30T12:00:00+02:00", NOW) == utc(2026, 11, 30, 10, 0)
+
+
+def test_resolve_slot_accepts_the_current_slot():
+    assert m.resolve_slot("2026-11-30T10:15:00Z", NOW) == utc(2026, 11, 30, 10, 15)
+
+
+def test_resolve_slot_rejects_bad_values():
+    for bad in (
+        "yesterday",                  # not ISO-8601
+        "2026-11-30T10:00:00",        # no timezone
+        "2026-11-30T10:07:00Z",       # not on a 15-minute boundary
+        "2026-11-30T10:30:00Z",       # in the future
+    ):
+        try:
+            m.resolve_slot(bad, NOW)
+        except ValueError:
+            continue
+        raise AssertionError(f"{bad!r} should be rejected")
+
+
+def test_slot_ts_sets_event_ids(monkeypatch):
+    monkeypatch.setenv("TOMTOM_API_KEY", "fake")
+    monkeypatch.setenv("OPENWEATHER_API_KEY", "fake")
+    monkeypatch.setenv("SINK", "file")
+    monkeypatch.setenv("SLOT_TS", "2026-11-30T10:00:00Z")
+    slots = []
+    monkeypatch.setattr(m, "load_locations", lambda f, k: [{"id": "X1", "lat": 1, "lon": 1}])
+    monkeypatch.setattr(m, "load_schema", lambda name: {})
+    monkeypatch.setattr(m, "collect", lambda locs, fetch, schema, slot, key, label:
+                        slots.append(slot) or [{"event_id": "X1_e"}])
+    monkeypatch.setattr(m, "send", lambda queue, events, sink: None)
+
+    assert m.main() == 0
+    assert slots == [utc(2026, 11, 30, 10, 0)] * 2
+
+
+def test_bad_slot_ts_stops_before_any_api_call(monkeypatch):
+    monkeypatch.setenv("TOMTOM_API_KEY", "fake")
+    monkeypatch.setenv("OPENWEATHER_API_KEY", "fake")
+    monkeypatch.setenv("SINK", "file")
+    monkeypatch.setenv("SLOT_TS", "2026-11-30T10:07:00Z")
+    called = []
+    monkeypatch.setattr(m, "collect", lambda *a, **k: called.append(1) or [])
+
+    assert m.main() == 1
+    assert called == []
