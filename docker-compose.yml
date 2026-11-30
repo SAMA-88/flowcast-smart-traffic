@@ -1,0 +1,26 @@
+# Local PostgreSQL + PostGIS for development and tests. Not used in Azure.
+#   docker compose up -d
+#   docker compose exec -T db psql -U flowcast -d flowcast < infra/sql/001_raw_tables.sql
+#     (pg_cron is not in this image: that part of the file fails locally, the rest applies)
+# Connect: host localhost, port 5433, user/password/database flowcast, PG_SSLMODE=disable.
+# Port 5433 so it does not clash with a PostgreSQL already installed on 5432.
+# Keep the major version equal to the Azure server.
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: flowcast
+      POSTGRES_PASSWORD: flowcast   # local only, never the Azure password
+      POSTGRES_DB: flowcast
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flowcast -d flowcast"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  pgdata:

@@ -20,6 +20,9 @@ vars:
 
 models:
   flowcast:
+    # prod only: let DA, Power BI and the api read what dbt builds (role from infra/sql/000).
+    +grants:
+      select: "{{ ['flowcast_read'] if target.name == 'prod' else [] }}"
     silver:
       +schema: silver
       +materialized: incremental
@@ -30,3 +33,6 @@ models:
 tests:
   flowcast:
     +schema: assertions
+
+on-run-end:
+  - "{% if target.name == 'prod' %}{% for s in schemas %}grant usage on schema {{ s }} to flowcast_read;{% endfor %}{% endif %}"

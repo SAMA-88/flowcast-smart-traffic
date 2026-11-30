@@ -9,7 +9,7 @@ Suggested files:
 | `versions.tf` | Terraform + `azurerm` provider, Azure Storage backend for state |
 | `variables.tf` | `subscription_id`, `location`, `prefix`, image tag, team members |
 | `main.tf` | Resource group `rg-flowcast`, Log Analytics workspace, Container Apps environment (Consumption) |
-| `servicebus.tf` | Namespace (**Basic** tier), queues `traffic-events` and `weather-events`, `max_delivery_count = 5` then dead-letter |
+| `servicebus.tf` | Namespace (**Basic** tier), queues `traffic-events` and `weather-events`, `max_delivery_count = 10` then dead-letter (room for a short database outage or restart) |
 | `postgres.tf` | PostgreSQL Flexible Server **B_Standard_B1ms**, 32 GB, database `flowcast`, firewall rule "Allow Azure services", server parameters below |
 | `jobs.tf` | Container Apps Jobs: `collector` (cron `*/15 * * * *`), `loader` (event trigger on queue length), `dbt` (cron `5-59/15 * * * *`), `alerts` (cron `8-59/15 * * * *`), `ml` (cron `0 2 * * *`) |
 | `api.tf` | Container App `api` (FastAPI + map), external ingress, `min_replicas = 0` |
