@@ -16,6 +16,8 @@ What one run does:
 Auth: managed identity for Service Bus (Data Receiver). Postgres password comes from Key Vault.
 
 - Code: `src/loader/main.py` · Tests: `tests/` (fake Service Bus and database, no Azure needed)
+- Image: `Dockerfile` (build from the repo root), pushed to `ghcr.io/<owner>/flowcast-loader`
+  by `.github/workflows/images.yml`
 - Columns come from the JSON Schema (`additionalProperties: false`), plus `message_id` and
   `enqueued_time`. A test checks they match the tables in `infra/sql/001_raw_tables.sql`.
 - A message can arrive twice (complete after commit, at-least-once delivery). The primary key on

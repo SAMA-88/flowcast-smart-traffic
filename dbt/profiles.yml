@@ -7,13 +7,13 @@ flowcast:
     dev:
       type: postgres
       host: "{{ env_var('PG_HOST') }}"
-      port: 5432
+      port: "{{ env_var('PG_PORT', '5432') | int }}"
       user: "{{ env_var('PG_USER') }}"
       password: "{{ env_var('PG_PASSWORD') }}"
       dbname: "{{ env_var('PG_DATABASE', 'flowcast') }}"
       # Each person builds into their own schema prefix, e.g. dev_ahmed_silver.
       schema: "{{ env_var('DBT_SCHEMA', 'dev') }}"
-      sslmode: require
+      sslmode: "{{ env_var('PG_SSLMODE', 'require') }}"
       threads: 2
     prod:
       type: postgres

@@ -1,0 +1,16 @@
+# Images copy only what their Dockerfile names; this keeps the build context small and secret-free.
+.git
+.github
+.venv
+venv
+**/__pycache__
+**/.pytest_cache
+.ruff_cache
+.env
+.env.*
+scripts/out
+dbt/target
+dbt/logs
+infra/.terraform
+*.tfstate*
+docs
