@@ -1,8 +1,12 @@
 # Run the collector once on this laptop with the values in .env (SINK=file until Azure is ready).
 # Task Scheduler calls this every 15 minutes. Output is appended to scripts/out/collector.log.
 #
-# Create the task (runs at :01, :16, :31, :46 while you are logged on):
-#   schtasks /Create /TN "Flowcast collector" /SC MINUTE /MO 15 /ST 00:01 /F /TR "powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"<repo>\scripts\run_collector_local.ps1\""
+# Create the task (runs at :01, :16, :31, :46 while you are logged on). Run these lines in PowerShell
+# from the repo root. conhost --headless keeps the console window from flashing every run.
+#   $script  = (Resolve-Path .\scripts\run_collector_local.ps1).Path
+#   $action  = New-ScheduledTaskAction -Execute "conhost.exe" -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script`""
+#   $trigger = New-ScheduledTaskTrigger -Once -At "00:01" -RepetitionInterval (New-TimeSpan -Minutes 15)
+#   Register-ScheduledTask -TaskName "Flowcast collector" -Action $action -Trigger $trigger -Force
 # Stop / remove it:
 #   schtasks /End /TN "Flowcast collector"      schtasks /Delete /TN "Flowcast collector" /F
 
