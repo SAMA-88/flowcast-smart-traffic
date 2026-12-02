@@ -24,8 +24,8 @@ segments:
     name: El Nasr Rd (Rabaa - Manassa)
     city: Cairo
     area: Nasr City
-    lat: 30.0650
-    lon: 31.3190
+    lat: 30.0665
+    lon: 31.3191
   - id: S04
     name: Mostafa El Nahas St
     city: Cairo
@@ -66,8 +66,8 @@ segments:
     name: Autostrad Rd near Maadi
     city: Cairo
     area: Maadi
-    lat: 29.9750
-    lon: 31.2850
+    lat: 29.97536
+    lon: 31.28985
   - id: S11
     name: Corniche, Stanley
     city: Alexandria
@@ -96,5 +96,5 @@ segments:
     name: Moharam Bek / Desert Rd entrance
     city: Alexandria
     area: Central
-    lat: 31.1800
-    lon: 29.9100
+    lat: 31.17318
+    lon: 29.91381
