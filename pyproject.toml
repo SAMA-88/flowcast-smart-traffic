@@ -13,6 +13,6 @@ extend-exclude = ["dbt", "infra", "node_modules"]
 select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
-testpaths = ["collector/tests", "loader/tests", "scripts/tests"]
+testpaths = ["collector/tests", "loader/tests", "scripts/tests", "ml/tests"]
 pythonpath = ["collector/src", "loader/src", "scripts"]
 addopts = "-q"
