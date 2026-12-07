@@ -1,0 +1,36 @@
+version: 2
+
+models:
+  - name: silver_segment_zones
+    description: Maps each traffic segment to its nearest weather zone using PostGIS ST_Distance.
+    columns:
+      - name: segment_id
+        tests: [not_null, unique]
+      - name: nearest_zone_id
+        tests: [not_null]
+
+  - name: silver_traffic_events
+    description: Deduplicated 15-min traffic metrics with derived congestion indicators only.
+    columns:
+      - name: event_id
+        tests: [not_null, unique]
+      - name: segment_id
+        tests: [not_null]
+      - name: slot_ts
+        tests: [not_null]
+      - name: congestion_class
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['low', 'medium', 'high', 'closed', 'unknown']
+
+  - name: silver_weather_events
+    description: Deduplicated 15-min weather observations per zone.
+    columns:
+      - name: event_id
+        tests: [not_null, unique]
+      - name: zone_id
+        tests: [not_null]
+      - name: slot_ts
+        tests: [not_null]
