@@ -12,6 +12,7 @@ WITH ranked AS (
         zone_id,
         slot_ts,
         collected_at,
+        loaded_at,
         temp_c,
         humidity,
         wind_ms,
@@ -21,7 +22,7 @@ WITH ranked AS (
         ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY loaded_at DESC) AS rn
     FROM {{ source('raw', 'weather_events') }}
     {% if is_incremental() %}
-    WHERE slot_ts > (SELECT COALESCE(MAX(slot_ts), '{{ var("collection_start") }}'::timestamptz) FROM {{ this }}) - INTERVAL '1 hour'
+    WHERE loaded_at > (SELECT COALESCE(MAX(loaded_at), '1970-01-01'::timestamptz) FROM {{ this }}) - INTERVAL '1 hour'
     {% endif %}
 )
 
@@ -30,6 +31,9 @@ SELECT
     zone_id,
     slot_ts,
     collected_at,
+    loaded_at,
+    ROUND(EXTRACT(EPOCH FROM (collected_at - slot_ts)) / 60.0, 1) AS lag_minutes,
+    ROUND(EXTRACT(EPOCH FROM (loaded_at - slot_ts)) / 60.0, 1)    AS pipeline_lag_minutes,
     temp_c,
     humidity,
     wind_ms,

@@ -24,6 +24,13 @@ models:
           - accepted_values:
               arguments:
                 values: ['low', 'medium', 'high', 'closed', 'unknown']
+      - name: loaded_at
+        description: When the row reached raw (used by the incremental filter).
+        tests: [not_null]
+      - name: lag_minutes
+        description: Minutes between the slot and when the API was called.
+      - name: pipeline_lag_minutes
+        description: Minutes between the slot and when the row reached the database.
 
   - name: silver_weather_events
     description: Deduplicated 15-min weather observations per zone.
@@ -34,3 +41,10 @@ models:
         tests: [not_null]
       - name: slot_ts
         tests: [not_null]
+      - name: loaded_at
+        description: When the row reached raw (used by the incremental filter).
+        tests: [not_null]
+      - name: lag_minutes
+        description: Minutes between the slot and when the API was called.
+      - name: pipeline_lag_minutes
+        description: Minutes between the slot and when the row reached the database.
