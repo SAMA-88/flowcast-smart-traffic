@@ -19,6 +19,13 @@ vars:
   # >= 0.75 low | 0.50 to 0.75 medium | < 0.50 high (speed under half of free flow, TTI > 2)
   class_threshold_low: 0.75
   class_threshold_medium: 0.5
+  # Data-quality cut-offs for gold.data_completeness_daily. Proposed by DE, DA1 to confirm.
+  # TomTom confidence is 0-1 (1 = live probe data); below this the speed leans on history.
+  low_confidence_threshold: 0.7
+  # A reading is "delayed" when the API was called this many minutes after its slot started.
+  delayed_after_minutes: 5
+  # A day's KPIs are trusted (is_complete_day) when at least this % of its slots have a reading.
+  min_completeness_pct: 95
 
 models:
   flowcast:
