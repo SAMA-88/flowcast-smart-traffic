@@ -128,8 +128,40 @@ def test_weather_is_still_sent_when_traffic_send_fails(monkeypatch):
     monkeypatch.setattr(m, "load_schema", lambda name: {})
     monkeypatch.setattr(m, "send", fake_send)
 
-    assert m.main() == 1               
-    assert sent == [m.WEATHER_QUEUE]     
+    assert m.main() == 1
+    assert sent == [m.WEATHER_QUEUE]
+
+
+def _run_with_results(monkeypatch, traffic, weather):
+    """Run main() with fake collect results; returns (exit code, queues sent)."""
+    sent = []
+    monkeypatch.setenv("TOMTOM_API_KEY", "fake")
+    monkeypatch.setenv("OPENWEATHER_API_KEY", "fake")
+    monkeypatch.setenv("SINK", "file")
+    monkeypatch.setattr(m, "load_locations", lambda f, k: [
+        {"id": "X1", "lat": 1, "lon": 1}, {"id": "X2", "lat": 1, "lon": 1}])
+    monkeypatch.setattr(m, "load_schema", lambda name: {})
+    monkeypatch.setattr(m, "collect", lambda locs, fetch, schema, slot, key, label:
+                        traffic if label == "segment" else weather)
+    monkeypatch.setattr(m, "send", lambda queue, events, sink: sent.append((queue, len(events))))
+    return m.main(), sent
+
+
+def test_run_fails_when_traffic_is_empty_but_weather_is_still_sent(monkeypatch):
+    # e.g. TomTom answers 403 for every segment
+    code, sent = _run_with_results(monkeypatch, [], [{"event_id": "Z1_e"}, {"event_id": "Z2_e"}])
+    assert code == 1
+    assert (m.WEATHER_QUEUE, 2) in sent
+
+
+def test_run_fails_when_weather_is_empty(monkeypatch):
+    code, _ = _run_with_results(monkeypatch, [{"event_id": "S1_e"}, {"event_id": "S2_e"}], [])
+    assert code == 1
+
+
+def test_partial_source_still_succeeds(monkeypatch):
+    code, _ = _run_with_results(monkeypatch, [{"event_id": "S1_e"}], [{"event_id": "Z1_e"}])
+    assert code == 0
 
 def test_full_namespace_appends_suffix_when_missing():
     assert m.full_namespace("sb-flowcast") == "sb-flowcast.servicebus.windows.net"
