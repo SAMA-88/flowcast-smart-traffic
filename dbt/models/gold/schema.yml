@@ -1,0 +1,129 @@
+version: 2
+
+models:
+  - name: fact_traffic_15m
+    description: >
+      One row per segment per 15-minute slot (segment x slot spine) with derived traffic metrics
+      and the weather of the segment's nearest zone. Missing readings are rows with
+      has_reading = false. Times are UTC in slot_ts; local_* columns are Africa/Cairo.
+    columns:
+      - name: segment_id
+        tests: [not_null]
+      - name: slot_ts
+        description: Start of the 15-minute slot, UTC.
+        tests: [not_null]
+      - name: zone_id
+        tests: [not_null]
+      - name: local_date
+        tests: [not_null]
+      - name: local_hour
+        tests: [not_null]
+      - name: is_weekend
+        description: Friday or Saturday in Cairo.
+      - name: has_reading
+        description: False when no traffic reading arrived for this segment and slot.
+        tests: [not_null]
+      - name: has_weather
+        description: False when no weather reading arrived for the segment's zone and slot.
+        tests: [not_null]
+      - name: congestion_class
+        description: NULL when has_reading is false.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['low', 'medium', 'high', 'closed', 'unknown']
+      - name: lag_minutes
+        description: Minutes between the slot and when the API was called.
+      - name: pipeline_lag_minutes
+        description: Minutes between the slot and when the row reached the database.
+
+  - name: data_completeness_daily
+    description: >
+      One row per Cairo day: expected vs present traffic readings (15 x 96 = 1440 for a full day),
+      segments with no data, low-confidence and delayed readings, and weather completeness.
+      Feeds DA1's daily check (docs/data_checks.md). Today is a partial day.
+    columns:
+      - name: local_date
+        tests: [not_null, unique]
+      - name: completeness_pct
+        description: present_readings / expected_readings x 100.
+        tests: [not_null]
+      - name: segments_without_data
+        description: Segments with zero readings on that day.
+      - name: low_confidence_readings
+        description: Readings with confidence below var low_confidence_threshold (DA1 to confirm).
+      - name: low_confidence_pct
+        description: low_confidence_readings / present_readings x 100.
+      - name: delayed_readings
+        description: Readings whose API call came more than var delayed_after_minutes after the slot.
+      - name: weather_completeness_pct
+        description: Present zone-slots / expected zone-slots x 100 (5 zones x 96 for a full day).
+
+  - name: kpi_segment_daily
+    description: >
+      One row per segment per Cairo day: congestion KPIs for the dashboard and the /kpis endpoint.
+      Averages use open-road readings only (closed roads are counted in closed_slots).
+      Compare days only where is_complete_day is true.
+    columns:
+      - name: segment_id
+        tests: [not_null]
+      - name: local_date
+        tests: [not_null]
+      - name: completeness_pct
+        description: Slots with a reading / expected slots x 100.
+        tests: [not_null]
+      - name: is_complete_day
+        description: completeness_pct >= var min_completeness_pct (95). Today is never complete.
+      - name: avg_congestion_ratio
+        description: Mean current/free-flow speed ratio (1.0 = free flow) over open-road readings.
+      - name: min_congestion_ratio
+        description: Worst single 15-minute slot of the day.
+      - name: avg_delay_seconds
+        description: Mean extra travel time vs free flow; slots with a missing travel time are skipped.
+      - name: high_congestion_pct
+        description: Share of classified readings (low/medium/high) that were high.
+      - name: worst_hour
+        description: Local hour (0-23) with the lowest average congestion ratio that day.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+                quote: false
+
+  - name: dim_segment
+    description: >
+      One row per monitored segment, with coordinates, nearest weather zone and TomTom road class.
+      Power BI dimension (join on segment_id) and map source.
+    columns:
+      - name: segment_id
+        tests: [not_null, unique]
+      - name: zone_id
+        tests: [not_null]
+      - name: lat
+        tests: [not_null]
+      - name: lon
+        tests: [not_null]
+      - name: frc
+        description: Most frequent TomTom functional road class (FRC0 motorway ... FRC6 local road).
+
+  - name: dim_date
+    description: >
+      One row per Cairo calendar day, from the first collected day to 7 days ahead.
+      Power BI dimension (join on local_date). Weekend = Friday + Saturday.
+    columns:
+      - name: local_date
+        tests: [not_null, unique]
+      - name: is_weekend
+        tests: [not_null]
+
+  - name: segment_latest
+    description: >
+      One row per segment: the latest traffic reading and its zone's weather at that slot.
+      View for /segments/latest and the map. is_stale = reading older than 35 minutes.
+    columns:
+      - name: segment_id
+        tests: [not_null, unique]
+      - name: age_minutes
+        description: Minutes since the start of the latest slot, computed at query time.
+      - name: is_stale
+        description: True when the latest reading is older than 35 minutes (at least one missed run).
