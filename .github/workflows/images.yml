@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: service: [collector, loader, dbt]
+        service: [collector, loader, dbt]
     steps:
       - uses: actions/checkout@v4
 
