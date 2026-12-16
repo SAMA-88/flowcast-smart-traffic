@@ -1,4 +1,4 @@
-"""Clean silver rows, build the full slot calendar, attach the target, split by time."""
+"""Clean traffic rows, build the full slot calendar, attach the target, split by time."""
 
 import numpy as np
 import pandas as pd
@@ -14,7 +14,7 @@ def clean(df):
     so they count as gaps for lags and labels alike."""
     missing = [c for c in REQUIRED if c not in df.columns]
     if missing:
-        raise ValueError(f"silver is missing columns: {missing}")
+        raise ValueError(f"data is missing columns: {missing}")
     df = df.copy()
     for col in ("ratio_congestion", "confidence", "lag_minutes"):
         if col in df:  # Postgres numeric arrives as Decimal
@@ -22,6 +22,15 @@ def clean(df):
     ts = pd.to_datetime(df["slot_ts"], utc=True)
     df["slot_ts"] = ts.dt.floor(FREQ)
     info = {"off_grid": int((ts != df["slot_ts"]).sum())}
+
+    # Gold keeps empty calendar rows up to "now". If the collector stops (TomTom out of
+    # credits), that is a long empty tail which would swallow the test window.
+    seen = df.loc[df["ratio_congestion"].notna(), "slot_ts"]
+    if seen.empty:
+        raise ValueError("no readings in the data (every ratio_congestion is empty)")
+    in_span = (df["slot_ts"] >= seen.min()) & (df["slot_ts"] <= seen.max())
+    info["outside_data_span"] = int((~in_span).sum())
+    df = df[in_span]
 
     before = len(df)
     df = df.sort_values(["segment_id", "slot_ts"]).drop_duplicates(
