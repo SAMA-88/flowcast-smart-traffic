@@ -251,9 +251,20 @@ def main() -> int:
             log.error("send to %s failed (%s)", queue, type(exc).__name__)
             ok = False
 
-    log.info("Done: %d/%d traffic, %d/%d weather", 
+    log.info("Done: %d/%d traffic, %d/%d weather",
              len(traffic), len(segments), len(weather), len(zones))
-    return 0 if (ok and (traffic or weather)) else 1
+
+    # A source with zero readings fails the run, so the scheduler (or the Container Apps Job)
+    # shows it as failed instead of green. Whatever was collected has already been sent above.
+    # A few failed locations only warn: gold.data_completeness_daily tracks partial gaps.
+    for label, events, total in (("traffic", traffic, len(segments)),
+                                 ("weather", weather, len(zones))):
+        if not events:
+            log.error("No %s readings collected (0/%d): failing the run", label, total)
+            ok = False
+        elif len(events) < total:
+            log.warning("Partial %s: %d/%d locations collected", label, len(events), total)
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ If the Azure subscription is not ready yet, start collecting on one laptop with 
 - [ ] Implement `collector/src/collector/main.py` and `loader/`, with tests
 - [ ] Build the images, push to `ghcr.io`, deploy the collector job (cron `*/15`) and the loader job (event trigger)
 - [ ] Check rows in `raw.traffic_events` and `raw.weather_events`
-- [ ] Write the first slot time in `dbt/dbt_project.yml` (`vars.collection_start`)
+- [x] ~~Write the first slot time in `dbt/dbt_project.yml` (`vars.collection_start`)~~ Not needed: the gold spine starts at the first slot in silver
 
 ## DA1
 

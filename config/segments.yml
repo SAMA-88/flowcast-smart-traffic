@@ -1,5 +1,6 @@
 # Road segments we monitor. One TomTom call per segment every 15 minutes.
-# 15 segments x 96 slots/day = 1,440 calls/day (TomTom free tier: 2,500/day).
+# 15 segments x 96 slots/day = 1,440 calls/day. TomTom bills these from the account's credits:
+# check the balance on developer.tomtom.com (403 InsufficientFunds = credits used up).
 #
 # Probe points are STARTING coordinates from the blueprint (section E1) and must be
 # verified on Day 1 by DA1 with scripts/probe_segments.py: the road TomTom returns

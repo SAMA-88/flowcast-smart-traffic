@@ -50,6 +50,7 @@ GRANT flowcast_read TO nour, hana;
 REVOKE ALL ON DATABASE flowcast FROM PUBLIC;
 GRANT CONNECT ON DATABASE flowcast TO loader, dbt, flowcast_read;
 GRANT CREATE  ON DATABASE flowcast TO dbt, flowcast_dev;   -- dbt and devs create their schemas
+GRANT TEMPORARY ON DATABASE flowcast TO dbt, flowcast_dev; -- dbt incremental runs stage rows in temp tables
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
 -- 001 creates the tables; the schemas are created here so the grants can be set first.
