@@ -10,6 +10,8 @@ on:
       - "config/**"
       - "infra/schemas/**"
       - ".github/workflows/images.yml"
+      - "dbt/**"
+      - ".dockerignore"
   push:
     branches: [main]
     paths:
@@ -18,6 +20,8 @@ on:
       - "config/**"
       - "infra/schemas/**"
       - ".github/workflows/images.yml"
+      - "dbt/**"
+      - ".dockerignore"
   workflow_dispatch:
 
 permissions:
@@ -29,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [collector, loader]
+        service: [collector, loader, dbt]
     steps:
       - uses: actions/checkout@v4
 
