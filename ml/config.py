@@ -12,7 +12,7 @@ STEPS = HORIZON_MIN // SLOT_MIN  # 60 min = 4 slots
 TZ = "Africa/Cairo"  # hour-of-day is read in local time
 
 # TODO: confirm the real schema/table name once silver is built (DE2).
-SILVER_TABLE = os.getenv("ML_SILVER_TABLE", "silver.slot_traffic")
+TRAFFIC_TABLE = os.getenv("ML_TRAFFIC_TABLE", "gold.fact_traffic_15m")
 
 # Time split: test = the last min(TEST_DAYS, TEST_FRAC of the data's time span).
 # With ~14 days that is 2 days (as in the design doc); with 1-2 days it shrinks

@@ -88,3 +88,23 @@ def test_filters_turn_bad_readings_into_gaps(monkeypatch):
 def test_skill_score():
     assert skill(0.07, 0.10) == pytest.approx(0.30)
     assert skill(0.04, 0.038) < 0
+
+
+def test_empty_tail_rows_do_not_swallow_the_test_window():
+    # gold-style data: the collector stopped, but the calendar keeps going as empty rows
+    df = make(slots=96 * 3)
+    tail = make(slots=96 * 2).assign(
+        slot_ts=lambda d: d["slot_ts"] + pd.Timedelta(days=3), ratio_congestion=np.nan
+    )
+    cleaned, info = clean(pd.concat([df, tail], ignore_index=True))
+    assert info["outside_data_span"] == len(tail)
+    assert cleaned["slot_ts"].max() == df["slot_ts"].max()
+    frame = build_frame(cleaned)
+    _, test, _ = time_split(frame)
+    assert test.dropna(subset=["ratio_t", "y"]).shape[0] > 0
+
+
+def test_all_empty_data_is_an_error():
+    df = make(slots=8).assign(ratio_congestion=np.nan)
+    with pytest.raises(ValueError, match="no readings"):
+        clean(df)

@@ -1,4 +1,4 @@
-"""Read silver with your own Postgres user (never the admin).
+"""Read gold.fact_traffic_15m with your own Postgres user (never the admin).
 
 Uses the same PG_* variables as scripts/load_reference.py (see .env.example).
 Load them first:  set -a; source .env; set +a
@@ -12,7 +12,12 @@ import pandas as pd
 from . import config as C
 
 ADMIN_USERS = {"flowcastadmin"}  # team rule: everyone connects with their own user
-COLUMNS = ["slot_ts", "segment_id", "ratio_congestion", "confidence", "road_closure", "lag_minutes"]
+# gold name AS the name used in ml/
+COLUMNS = """slot_ts, segment_id,
+    congestion_ratio AS ratio_congestion,
+    confidence,
+    is_road_closed AS road_closure,
+    lag_minutes"""
 
 
 def connect():
@@ -39,8 +44,8 @@ def connect():
     )
 
 
-def load_silver(conn, since=None):
-    sql = f"SELECT {', '.join(COLUMNS)} FROM {C.SILVER_TABLE}"
+def load_traffic(conn, since=None):
+    sql = f"SELECT {COLUMNS} FROM {C.TRAFFIC_TABLE}"
     params = ()
     if since:
         sql += " WHERE slot_ts >= %s"

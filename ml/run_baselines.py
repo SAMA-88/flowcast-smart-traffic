@@ -1,7 +1,7 @@
 """Run both baselines on the latest data. Safe to re-run every day.
 
-python -m ml.run_baselines              # reads silver with your own user
-python -m ml.run_baselines --csv x.csv  # offline, same columns as silver
+python -m ml.run_baselines              # reads gold.fact_traffic_15m with your own user
+python -m ml.run_baselines --csv x.csv  # offline, same columns as the query in db.py
 """
 
 import argparse
@@ -23,12 +23,12 @@ def main():
     if args.csv:
         raw = pd.read_csv(args.csv)
     else:
-        from .db import connect, load_silver
+        from .db import connect, load_traffic
 
         with connect() as conn:
-            raw = load_silver(conn, since=args.since)
+            raw = load_traffic(conn, since=args.since)
     if raw.empty:
-        raise SystemExit("silver returned no rows.")
+        raise SystemExit("the traffic table returned no rows.")
 
     df, info = clean(raw)
     frame = build_frame(df)
