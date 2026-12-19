@@ -1,1 +1,3 @@
-dbt-postgres~=1.9.0
+# Exact pins so laptops, CI and the dbt image all run the same dbt.
+dbt-core==1.12.5
+dbt-postgres==1.9.1
