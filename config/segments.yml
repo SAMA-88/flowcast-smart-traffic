@@ -55,8 +55,8 @@ segments:
     name: Corniche El Nile, Maadi
     city: Cairo
     area: Maadi
-    lat: 29.9690
-    lon: 31.2450
+    lat: 29.96637
+    lon: 31.24158
   - id: S09
     name: Road 9, Maadi
     city: Cairo
